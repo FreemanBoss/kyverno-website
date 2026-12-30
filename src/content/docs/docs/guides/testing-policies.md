@@ -95,3 +95,43 @@ If a pull request fails in any of the steps in the job, for example if a new man
 Again, each step may be inspected for output. In the above screenshot, a Deployment manifest did not pass a validate policy and therefore caused the overall failure.
 
 For full usage details of the Kyverno CLI, refer to the [documentation](/docs/subprojects/kyverno-cli).
+
+
+## Splitting a test suite across CI runners
+
+For a large suite, `kyverno test` can run one deterministic shard of the test files at a time with `--shard-count` and `--shard-index`. For example, to split the `tests/` suite above across two runners, run one job with:
+
+```sh
+kyverno test tests/ --shard-count 2 --shard-index 0
+```
+
+and the other with:
+
+```sh
+kyverno test tests/ --shard-count 2 --shard-index 1
+```
+
+In GitHub Actions this maps onto a matrix:
+
+```yaml
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        shard: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: kyverno/action-install-cli@v0.2.0
+      - run: kyverno test tests/ --shard-count 2 --shard-index ${{ matrix.shard }}
+```
+
+A few things to keep in mind:
+
+- Every shard must be given the same suite directory and run against the same checkout. Which shard a test file belongs to is decided from its path relative to the suite root, so the same relative paths on every runner are what make the shards cover the suite exactly once, with no file run twice or missed.
+- The shard is a fixed slice of the files, not a share of the running time, so shards can take different amounts of time if the tests in them differ in cost.
+- A shard can end up empty if there are more shards than test files. An empty shard passes, so a misconfigured matrix can look green while running nothing. Add `--require-tests` if you want an empty shard to fail instead:
+
+```sh
+kyverno test tests/ --shard-count 2 --shard-index 0 --require-tests
+```
