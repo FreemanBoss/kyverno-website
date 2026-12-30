@@ -102,13 +102,13 @@ For full usage details of the Kyverno CLI, refer to the [documentation](/docs/su
 For a large suite, `kyverno test` can run one deterministic shard of the test files at a time with `--shard-count` and `--shard-index`. For example, to split the `tests/` suite above across two runners, run one job with:
 
 ```sh
-kyverno test tests/ --shard-count 2 --shard-index 0
+kyverno test tests/ --shard-count 2 --shard-index 1
 ```
 
 and the other with:
 
 ```sh
-kyverno test tests/ --shard-count 2 --shard-index 1
+kyverno test tests/ --shard-count 2 --shard-index 2
 ```
 
 In GitHub Actions this maps onto a matrix:
@@ -119,7 +119,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        shard: [0, 1]
+        shard: [ 1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: kyverno/action-install-cli@v0.2.0
@@ -133,5 +133,5 @@ A few things to keep in mind:
 - A shard can end up empty if there are more shards than test files. An empty shard passes, so a misconfigured matrix can look green while running nothing. Add `--require-tests` if you want an empty shard to fail instead:
 
 ```sh
-kyverno test tests/ --shard-count 2 --shard-index 0 --require-tests
+kyverno test tests/ --shard-count 2 --shard-index 1 --require-tests
 ```
